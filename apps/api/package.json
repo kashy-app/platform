@@ -1,5 +1,33 @@
 {
   "name": "@kashy/api",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm build && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch dist/main.js)",
+    "build": "pnpm --filter @kashy/shared build && tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "pnpm --filter @kashy/shared build && tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "pnpm --filter @kashy/shared build && rm -rf dist/test && tsc -p tsconfig.json --noEmit false --rootDir . --outDir dist/test && node --test \"dist/test/test/*.test.js\""
+  },
+  "dependencies": {
+    "@kashy/shared": "workspace:*",
+    "@nestjs/common": "^12.8.0",
+    "@nestjs/config": "^12.1.2",
+    "@nestjs/core": "^12.8.0",
+    "@nestjs/platform-express": "^12.8.0",
+    "@nestjs/swagger": "^12.2.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0"
+  }
 }
