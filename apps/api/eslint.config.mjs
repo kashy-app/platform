@@ -6,4 +6,5 @@ export default defineConfig(
   globalIgnores(['dist']),
   eslint.configs.recommended,
   tseslint.configs.recommended,
+  { languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
 );
