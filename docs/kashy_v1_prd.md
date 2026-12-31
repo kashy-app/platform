@@ -85,7 +85,8 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 ### 5.1 Doble moneda por ítem (`USD` / `VES`)
 
 - Al agregar o editar el precio de un ítem (campo opcional), el usuario elige la moneda con un selector compacto: **`$` (`USD`)** o **`Bs` (`VES`)**.
-- Se persisten `original_amount` y `original_currency` junto al monto calculado.
+- `original_amount` es el precio **por unidad**; el total de línea es `original_amount × quantity`.
+- Se persisten solo `original_amount` y `original_currency`. El monto convertido **no se persiste**: se calcula al vuelo con la tasa activa mientras la lista está abierta y, en `COMPLETED`, con `exchange_rate_snapshot` (queda congelado). Si el snapshot es `null`, se muestran solo subtotales por moneda original, sin equivalente.
 - Debajo del input se muestra la **vista previa de conversión en vivo** usando la tasa activa:
   - Input en `$` → `≈ Bs. X.XXX,XX`
   - Input en `Bs` → `≈ $X,XX`
@@ -95,8 +96,9 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 
 - Al abrir la app con conexión se consulta **DolarApi** con timeout controlado y se guarda en `expo-sqlite`.
 - Sin conexión o ante error, se usa la última tasa guardada sin bloquear la UI.
-- El usuario puede sobrescribir la tasa manualmente por sesión/lista.
+- El usuario puede sobrescribir la tasa manualmente. En V1 hay **una sola tasa activa global**; la manual se mantiene hasta que el usuario pulse refrescar (la consulta automática a DolarApi no la pisa).
 - El presupuesto es opcional; si no se define, se muestra únicamente el total sin barra ni alertas.
+- Totales y presupuesto suman los ítems `PURCHASED` y `PENDING` con precio; excluyen `UNAVAILABLE`, `DEFERRED` y borrados.
 
 ### 5.3 Ciclo de vida automático y datos del comercio
 
