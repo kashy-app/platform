@@ -37,4 +37,10 @@ Los scripts corren con `--if-present` / `--filter`: un workspace sin el script n
 
 Flujo: `explore` → `advisor` (si hay decisión de diseño) → `coder` → `adversary` → `e2e` (si toca un flujo crítico). Máx. 2 vueltas `coder` ↔ `adversary`; después, escalar al usuario.
 
+## Comandos de flujo (`.claude/commands/`)
+
+- `/ticket <n>`: lee el issue, crea la rama, implementa con los sub-agentes, verifica scripts y audita con `@adversary` sin hacer commit/push/PR.
+- `/review <n>`: audita el diff actual contra `main` (`git status`, `git diff main` y archivos nuevos) con `@adversary`.
+- `/ship <n>`: tras tu aprobación, verifica `git status`, hace commit, push y abre/actualiza el PR con `Closes #<n>`.
+
 Convenciones por área en `.claude/skills/`.
