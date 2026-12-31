@@ -129,7 +129,9 @@ Respuesta: `204` sin cuerpo.
 Los DTO no pueden ser más débiles que los `CHECK` de la BD:
 
 - UUID v4 y enums de `@kashy/shared`.
-- `name`: no vacío después de `trim`.
+- `name`: no vacío después de `trim`, máximo 120 caracteres.
+- `storeName`: máximo 120 caracteres. `storeAddress`: máximo 250.
+- `budgetAmount`: `null` o mayor que `0`.
 - Ningún texto admite el carácter `\u0000`.
 - Fechas ISO 8601 completas con zona.
 - Números dentro de los mínimos y máximos de [database-schema.md](database-schema.md) §1, con máximo 3 decimales en `quantity`, 2 en montos y 8 en la tasa.
@@ -215,7 +217,7 @@ Las listas borradas (_tombstones_) no se tocan. El cliente recibe la corrección
 
 ### 5.6 Tamaño
 
-El límite de body es de 1 MB. Si hay más cambios, el cliente los divide en varios push, sin separar una lista de sus ítems pendientes. Cada push es idempotente y atómico por separado.
+El límite de body es de 1 MB. Si hay más cambios, el cliente los divide en varios push, sin separar una lista de sus ítems pendientes. Una lista con todos sus ítems siempre cabe: el texto tiene longitud máxima (§5) y el cliente admite hasta 500 ítems por lista, incluidos los borrados. Cada push es idempotente y atómico por separado.
 
 ## 6. `GET /sync/pull?since=<cursor>`
 
