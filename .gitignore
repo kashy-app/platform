@@ -1,0 +1,25 @@
+# Node
+node_modules/
+*.log
+coverage/
+*.tsbuildinfo
+
+# Expo / builds
+.expo/
+dist/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Local
+.DS_Store
+.claude/settings.local.json
+.agent-map/
