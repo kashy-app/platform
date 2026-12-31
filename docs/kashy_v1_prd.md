@@ -17,10 +17,10 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 - **Monorepo (`pnpm` workspaces):**
   - `apps/mobile`: React Native + Expo Router + TanStack Query + `expo-sqlite` + `expo-crypto` (`UUID v4`).
   - `apps/api`: Node.js + TypeScript + NestJS + PostgreSQL + Firebase Admin SDK.
-  - `packages/shared`: Enums en `UPPERCASE`, `CATEGORY_LABELS` en español, tipos y DTOs compartidos.
+  - `packages/shared`: Enums en `UPPERCASE`, `CATEGORY_LABELS` en español, tipos e interfaces de contrato compartidos.
 - **Autenticación:** Firebase Auth (email/password). El acceso como invitado funciona offline sin bloquear el uso principal.
 - **Tasa de cambio:** DolarApi (`USD/VES`) con caché local en `expo-sqlite` y fallback/edición manual.
-- **Identificadores:** Todas las entidades sincronizables usan `UUID v4` generado en cliente y `updated_at` en formato ISO 8601.
+- **Identificadores:** Todas las entidades sincronizables usan `UUID v4` generado en cliente y `updated_at` en formato ISO 8601, además de `deleted_at` (ISO 8601, `nullable`) para borrado lógico.
 
 ---
 
@@ -63,7 +63,7 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
    - Tarjeta de lista `COMPLETED`: nombre, fecha, `store_name` y `store_address` (si existen), total congelado (`USD`/`VES` con `exchange_rate_snapshot`) y conteo rápido (ej. _8 comprados · 1 no hay · 1 no alcanzó_).
    - Acciones en listas completadas: **Duplicar lista** y **Rescatar faltantes** (condicional).
    - Gestión general: crear, abrir, renombrar y eliminar con confirmación.
-   - Aviso/bloqueo de **límite de 3 listas `COMPLETED` para usuarios invitados** con CTA hacia Login/Registro.
+   - Aviso/bloqueo de **límite de 3 listas `COMPLETED` para usuarios invitados** con CTA hacia Login/Registro (ver §5.5).
 
 3. **`03_Login` (`apps/mobile/app/(auth)/login.tsx`)**
    - Inicio de sesión con correo y contraseña, enlace a registro, enlace a recuperar contraseña y opción de continuar como invitado.
@@ -103,7 +103,7 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 - **No existe un botón obligatorio para "finalizar".**
 - `DRAFT` → `ACTIVE`: ocurre cuando el primer ítem cambia fuera de `PENDING`.
 - `ACTIVE` → `COMPLETED`: ocurre automáticamente cuando quedan **0 ítems en `PENDING`**, guardando `completed_at` y congelando `exchange_rate_snapshot`.
-- Si se agrega un ítem nuevo o uno vuelve a `PENDING`, el estado de la lista mantiene consistencia volviendo a estado abierto.
+- Si se agrega un ítem nuevo o uno vuelve a `PENDING`, la lista `COMPLETED` pasa a `ACTIVE` (o a `DRAFT` si no queda ningún ítem resuelto) y se limpian `completed_at = null` y `exchange_rate_snapshot = null`.
 - **Comercio (`store_name` y `store_address`, ambos `nullable`):**
   - En `DRAFT`, el usuario puede indicar opcionalmente `store_name` (dónde planea comprar).
   - Al pasar a `COMPLETED`, se abre **un solo Bottom Sheet de cierre** con:
@@ -123,7 +123,7 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 
 ### 5.5 Invitado, Auth y Migración
 
-- Invitado: uso completo de Pantallas 1 y 2 offline, con tope de **3 listas `COMPLETED`**.
+- Invitado: uso completo de Pantallas 1 y 2 offline, con tope de **3 listas `COMPLETED`**. Al alcanzarlo, no puede crear, duplicar ni rescatar listas hasta iniciar sesión o registrarse (se muestra el CTA de Login/Registro). Las listas en curso se pueden seguir resolviendo y cierran automáticamente.
 - Autenticado: límite desbloqueado. Al iniciar sesión por primera vez desde invitado, las listas e ítems locales se asocian al `firebase_id` y se encolan para `POST /sync/push`.
 
 ---
@@ -132,7 +132,8 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 
 - La app lee y escribe primero en **`expo-sqlite`**. Cada mutación marca `sync_status = 'PENDING'` y actualiza `updated_at`.
 - **`POST /sync/push`**: idempotente por `UUID v4`, valida el token de Firebase y ejecuta _upsert_ transaccional validando pertenencia por `firebase_id`.
-- **`GET /sync/pull?since=<ISO>`**: retorna únicamente registros del usuario modificados después de `since`.
+- **`GET /sync/pull?since=<ISO>`**: retorna únicamente registros del usuario modificados después de `since`, incluidos los que tienen `deleted_at` (_tombstones_) para propagar borrados.
+- **Borrado lógico**: eliminar asigna `deleted_at`, actualiza `updated_at` y marca `sync_status = 'PENDING'`; la UI oculta esos registros.
 - **Conflictos**: _last-write-wins_ por `updated_at`, sin sobrescribir cambios locales `PENDING` más recientes.
 - **Disparadores**: apertura de app con conexión, regreso de segundo plano y botón manual en Perfil.
 

@@ -6,7 +6,7 @@ App de listas de compra offline-first con doble moneda (USD/VES). Producto y reg
 
 - `apps/mobile` (`@kashy/mobile`): React Native + Expo Router.
 - `apps/api` (`@kashy/api`): NestJS + PostgreSQL.
-- `packages/shared` (`@kashy/shared`): enums, tipos, DTOs.
+- `packages/shared` (`@kashy/shared`): enums, tipos e interfaces de contrato.
 
 ## Comandos
 
