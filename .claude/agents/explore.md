@@ -5,4 +5,4 @@ tools: Read, Grep, Glob
 model: haiku
 ---
 
-Localiza lo pedido con Grep/Glob y lee solo los fragmentos necesarios. Responde con rutas `archivo:línea` y una frase por hallazgo. No propongas cambios. Si no existe, dilo.
+Localiza lo pedido con Grep/Glob y lee solo los fragmentos necesarios (máx. 5 archivos por búsqueda; si no basta, avisa). Responde con rutas `archivo:línea` y una frase por hallazgo. No propongas cambios. Si no existe, dilo.

@@ -1,10 +1,21 @@
 ---
 name: backend-architecture
-description: apps/api - NestJS + PostgreSQL, autenticación con Firebase ID Token e idempotencia por UUID v4. Usar al crear o editar endpoints, entidades o sync.
+description: apps/api - NestJS + TypeORM + PostgreSQL, Arquitectura Hexagonal, SOLID, Guards/Pipes, Mappers, Swagger, Firebase ID Token e idempotencia por UUID v4. Usar al crear o editar endpoints, entidades, migraciones o sync.
 ---
 
-- Un módulo por dominio: controller → service → repository.
-- Guard global verifica el Firebase ID Token con Admin SDK; el `firebase_id` sale del token, nunca del body o query.
-- Toda consulta filtra por `firebase_id`; un upsert no puede tomar un registro de otro usuario.
-- DTOs validados en el borde; SQL parametrizado; cambios de esquema por migración.
-- Escrituras idempotentes: PK = `UUID v4` del cliente, upsert transaccional. Conflictos y endpoints de sync: PRD §6.
+- **Arquitectura Hexagonal (Ports & Adapters) por módulo:**
+  - `domain/`: entidades de dominio, tipos e **interfaces/puertos** (ej. `I<Dominio>Repository`). **Nunca definas interfaces ni tipos internos dentro de servicios, controladores o repositorios.**
+  - `application/`: casos de uso / servicios (orquestan reglas de negocio usando puertos del dominio).
+  - `infrastructure/`: adaptadores (repositorios TypeORM, cliente Firebase Admin, **mappers**).
+  - `presentation/` (o `controllers/`): controladores HTTP y DTOs de entrada/salida.
+- **Sin funciones sueltas ni validaciones en controladores:** toda lógica debe vivir dentro de métodos de servicios, controladores, repositorios o clases mapper (sin funciones helper sueltas fuera de clases). **Nunca escribas lógica ni funciones de validación dentro de los controladores**: toda validación debe delegarse a **Guards**, **Pipes**, DTOs (`class-validator`) u otra primitiva adecuada de NestJS (interceptors/filters).
+- **SOLID:**
+  - **SRP:** controladores solo enrutan/delegan, servicios contienen reglas de negocio, repositorios solo acceden a datos, mappers solo transforman y guards solo autorizan/validan acceso.
+  - **OCP / DIP:** inyecta dependencias mediante puertos/interfaces del dominio con tokens (`@Inject`), sin acoplar servicios a TypeORM ni Firebase Admin directamente.
+  - **ISP / LSP:** interfaces pequeñas y específicas por dominio; cero clases "dios" ni duplicación de lógica.
+- **Mappers de respuesta:** las respuestas HTTP nunca exponen directamente entidades de TypeORM. Todo retorno hacia el cliente pasa por un **Mapper** dedicado (`<dominio>.mapper.ts`) que convierte entidad → DTO de respuesta.
+- **Swagger documentado:** usa `@nestjs/swagger` en todos los controladores y DTOs (`@ApiTags`, `@ApiBearerAuth`, `@ApiOperation`, `@ApiResponse`, `@ApiProperty` / `@ApiPropertyOptional`) para mantener el contrato OpenAPI siempre al día.
+- **Guards (Autenticación y autorización):** un único `FirebaseAuthGuard` global (`APP_GUARD`) verifica el `Firebase ID Token` con Admin SDK e inyecta el `firebase_id` en el request. **No crees ni dupliques guards de auth por módulo.** El `firebase_id` sale siempre del token, nunca del body, query o params. Usa `@Public()` únicamente en rutas abiertas (`GET /health`).
+- **Pipes y Validaciones:** `ValidationPipe` global con `whitelist: true`, `forbidNonWhitelisted: true` y `transform: true`. Todos los DTOs se validan en el borde con `class-validator` + `class-transformer` (enums desde `@kashy/shared`). Usa `ParseUUIDPipe` en parámetros `id` de ruta.
+- **Persistencia:** toda consulta filtra por `firebase_id`; un upsert no puede tomar un registro de otro usuario. SQL parametrizado; cambios de esquema por migración.
+- **Idempotencia y sync:** PK = `UUID v4` del cliente, upsert transaccional. Conflictos y endpoints de sync: PRD §6.
