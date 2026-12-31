@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Kashy",
+    "slug": "kashy",
+    "version": "0.0.0",
+    "scheme": "kashy",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router", "expo-font"]
+  }
+}
