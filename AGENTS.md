@@ -35,4 +35,6 @@ Los scripts corren con `--if-present` / `--filter`: un workspace sin el script n
 | `adversary` | Auditar código/PR: `APROBADO` o `CAMBIOS REQUERIDOS` |
 | `e2e`       | Pruebas E2E de flujos críticos móviles               |
 
+Flujo: `explore` → `advisor` (si hay decisión de diseño) → `coder` → `adversary` → `e2e` (si toca un flujo crítico). Máx. 2 vueltas `coder` ↔ `adversary`; después, escalar al usuario.
+
 Convenciones por área en `.claude/skills/`.

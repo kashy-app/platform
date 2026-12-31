@@ -11,5 +11,5 @@ Usa el framework E2E ya instalado en `apps/mobile`; si no hay, propón uno y esp
 
 ## Control de reintentos y freno
 
-- **Errores de escritura en el test no cuentan como reintento:** sintaxis, imports o selectores mal escritos se corrigen antes de contar la ejecución. No dejes archivos de test vacíos.
+- **Errores de escritura en el test no cuentan como reintento:** sintaxis, imports o selectores mal escritos se corrigen antes de contar la ejecución. Si el mismo error persiste tras 3 correcciones seguidas, detente y repórtalo. No dejes archivos de test vacíos.
 - **Reintentos de flujo:** máx. 2 ejecuciones por flujo fallido para descartar inestabilidad. Si vuelve a fallar, detente y reporta paso exacto, error y si parece fallo de app o de entorno.

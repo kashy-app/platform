@@ -102,7 +102,8 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 
 - **No existe un botón obligatorio para "finalizar".**
 - `DRAFT` → `ACTIVE`: ocurre cuando el primer ítem cambia fuera de `PENDING`.
-- `ACTIVE` → `COMPLETED`: ocurre automáticamente cuando quedan **0 ítems en `PENDING`**, guardando `completed_at` y congelando `exchange_rate_snapshot`.
+- `ACTIVE` → `COMPLETED`: ocurre automáticamente cuando quedan **0 ítems en `PENDING`**, guardando `completed_at` y congelando `exchange_rate_snapshot`. Requiere **mínimo 1 ítem** (una lista vacía no se autocompleta); si nunca hubo tasa registrada, `exchange_rate_snapshot` queda en `null`.
+- `ACTIVE` → `DRAFT`: ocurre cuando todos los ítems vuelven a `PENDING`, venga o no la lista de `COMPLETED`.
 - Si se agrega un ítem nuevo o uno vuelve a `PENDING`, la lista `COMPLETED` pasa a `ACTIVE` (o a `DRAFT` si no queda ningún ítem resuelto) y se limpian `completed_at = null` y `exchange_rate_snapshot = null`.
 - **Comercio (`store_name` y `store_address`, ambos `nullable`):**
   - En `DRAFT`, el usuario puede indicar opcionalmente `store_name` (dónde planea comprar).
@@ -123,7 +124,7 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 
 ### 5.5 Invitado, Auth y Migración
 
-- Invitado: uso completo de Pantallas 1 y 2 offline, con tope de **3 listas `COMPLETED`**. Al alcanzarlo, no puede crear, duplicar ni rescatar listas hasta iniciar sesión o registrarse (se muestra el CTA de Login/Registro). Las listas en curso se pueden seguir resolviendo y cierran automáticamente.
+- Invitado: uso completo de Pantallas 1 y 2 offline, con tope de **3 listas `COMPLETED`**. Al alcanzarlo, no puede crear, duplicar ni rescatar listas hasta iniciar sesión o registrarse (se muestra el CTA de Login/Registro). Las listas en curso se pueden seguir resolviendo y cierran automáticamente. Eliminar o reabrir una lista `COMPLETED` libera cupo.
 - Autenticado: límite desbloqueado. Al iniciar sesión por primera vez desde invitado, las listas e ítems locales se asocian al `firebase_id` y se encolan para `POST /sync/push`.
 
 ---
@@ -132,7 +133,7 @@ Permitir que cualquier usuario planifique su lista de compras en casa, controle 
 
 - La app lee y escribe primero en **`expo-sqlite`**. Cada mutación marca `sync_status = 'PENDING'` y actualiza `updated_at`.
 - **`POST /sync/push`**: idempotente por `UUID v4`, valida el token de Firebase y ejecuta _upsert_ transaccional validando pertenencia por `firebase_id`.
-- **`GET /sync/pull?since=<ISO>`**: retorna únicamente registros del usuario modificados después de `since`, incluidos los que tienen `deleted_at` (_tombstones_) para propagar borrados.
+- **`GET /sync/pull?since=<ISO>`**: retorna únicamente registros del usuario modificados después de `since`, incluidos los que tienen `deleted_at` (_tombstones_) para propagar borrados. El filtro usa la marca de tiempo del **servidor** (`server_updated_at`, asignada en el push), no el reloj del cliente, para no perder cambios offline subidos tarde.
 - **Borrado lógico**: eliminar asigna `deleted_at`, actualiza `updated_at` y marca `sync_status = 'PENDING'`; la UI oculta esos registros.
 - **Conflictos**: _last-write-wins_ por `updated_at`, sin sobrescribir cambios locales `PENDING` más recientes.
 - **Disparadores**: apertura de app con conexión, regreso de segundo plano y botón manual en Perfil.
